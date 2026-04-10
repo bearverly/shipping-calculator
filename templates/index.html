@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shipping Rate Calculator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app">
+        <header>
+            <div class="logo">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                    <line x1="12" y1="22.08" x2="12" y2="12"/>
+                </svg>
+                <h1>Shipping Calculator</h1>
+            </div>
+            <p class="subtitle">Compare rates across USPS, UPS, FedEx, and DHL</p>
+        </header>
+
+        <main>
+            <form id="shippingForm">
+                <div class="form-grid">
+                    <section class="form-section">
+                        <h2>
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                                <circle cx="12" cy="10" r="3"/>
+                            </svg>
+                            Locations
+                        </h2>
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="originZip">Origin ZIP Code</label>
+                                <input type="text" id="originZip" name="origin_zip"
+                                       placeholder="e.g. 10001" maxlength="5" pattern="\d{5}" required>
+                                <div class="zip-hint" id="originZipHint"></div>
+                            </div>
+                            <div class="field-arrow">
+                                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="5" y1="12" x2="19" y2="12"/>
+                                    <polyline points="12 5 19 12 12 19"/>
+                                </svg>
+                            </div>
+                            <div class="field">
+                                <label for="destZip">Destination ZIP Code</label>
+                                <input type="text" id="destZip" name="dest_zip"
+                                       placeholder="e.g. 90210" maxlength="5" pattern="\d{5}" required>
+                                <div class="zip-hint" id="destZipHint"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="form-section">
+                        <h2>
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                            </svg>
+                            Package Details
+                        </h2>
+                        <div class="field">
+                            <label for="weight">Weight (lbs)</label>
+                            <input type="number" id="weight" name="weight"
+                                   placeholder="e.g. 5" min="0.1" step="0.1" required>
+                        </div>
+                        <div class="dimensions-row">
+                            <div class="field">
+                                <label for="length">Length (in)</label>
+                                <input type="number" id="length" name="length"
+                                       placeholder="Length" min="0.1" step="0.1" required>
+                            </div>
+                            <span class="dim-separator">&times;</span>
+                            <div class="field">
+                                <label for="width">Width (in)</label>
+                                <input type="number" id="width" name="width"
+                                       placeholder="Width" min="0.1" step="0.1" required>
+                            </div>
+                            <span class="dim-separator">&times;</span>
+                            <div class="field">
+                                <label for="height">Height (in)</label>
+                                <input type="number" id="height" name="height"
+                                       placeholder="Height" min="0.1" step="0.1" required>
+                            </div>
+                        </div>
+                        <div class="toggle-field">
+                            <label class="toggle-label" for="residential">
+                                <input type="checkbox" id="residential" checked>
+                                <span class="toggle-switch"></span>
+                                Residential delivery
+                            </label>
+                            <span class="toggle-hint">UPS/FedEx add $5-6 for residential addresses</span>
+                        </div>
+                    </section>
+                </div>
+
+                <button type="submit" id="calculateBtn">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    Calculate Shipping Rates
+                </button>
+            </form>
+
+            <div id="error" class="error-box" style="display:none;"></div>
+
+            <div id="results" style="display:none;">
+                <div id="shipmentSummary" class="shipment-summary"></div>
+
+                <div class="results-header">
+                    <h2>Available Rates</h2>
+                    <div class="results-actions">
+                        <button type="button" id="expandAllBtn" class="expand-toggle-btn">Expand All</button>
+                        <div class="sort-bar">
+                            <label>Sort within groups:</label>
+                            <select id="sortBy">
+                                <option value="price">Price (Low to High)</option>
+                                <option value="price-desc">Price (High to Low)</option>
+                                <option value="speed">Speed (Fastest)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="ratesGrid" class="rates-grid"></div>
+                <p id="noResults" class="no-results" style="display:none;">No rates available for this shipment configuration.</p>
+            </div>
+        </main>
+
+        <footer>
+            <p>Rates based on 2025 published retail rate tables with current fuel surcharges. Actual rates may vary due to negotiated discounts, weekly fuel adjustments, and peak surcharges.</p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
