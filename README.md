@@ -92,15 +92,31 @@ Each carrier module in `carriers/` can be extended to call real carrier APIs. Ov
 
 ## Rate Data Currency
 
-Rate data is calibrated to reflect the following published effective dates:
+Rate data is calibrated to reflect the following published effective dates
+(last refreshed Nov 4, 2026):
 
-| Carrier | Base tables | GRI applied via multiplier | Fuel surcharge as of |
-|---------|-------------|----------------------------|----------------------|
-| USPS    | Jan 19, 2025 | Jan 18, 2026 + Jul 12, 2026 (blended ×1.14) | N/A |
-| UPS     | Dec 27, 2024 | Dec 22, 2025 GRI (×1.059) | Week of Jul 13, 2026 (24.00% ground / 23.75% air) |
-| FedEx   | Jan 6, 2025 | Jan 5, 2026 GRI (×1.059) | Week of Jul 13, 2026 (24.50% ground / 24% express) |
-| DHL     | 2025 rate card | Jan 1, 2026 (×1.059) | May 30, 2026 restructure ($0.28/lb) |
+| Carrier | Base tables | Multipliers applied | Fuel surcharge as of |
+|---------|-------------|---------------------|----------------------|
+| USPS    | Jan 19, 2025 | GRI ×1.059 + temp ×1.08 (expires Jan 17, 2027) | N/A |
+| UPS     | Dec 27, 2024 | GRI ×1.059 (Dec 22, 2025) | Week of Nov 2, 2026 (30.25% ground / 34.25% air) |
+| FedEx   | Jan 6, 2025 | GRI ×1.059 (Jan 5, 2026) | Week of Nov 2, 2026 (29.25% ground / 33.25% express) |
+| DHL     | 2025 rate card | GRI ×1.059 (Jan 1, 2026) | Nov 1-30, 2026 ($0.32/lb domestic) |
 
-To update rates in the future, edit the `GRI_MULTIPLIER` and fuel-surcharge
-constants at the top of each carrier module in `carriers/`. The underlying
-weight/zone tables can be left in place — the multiplier scales them.
+### Upcoming changes to apply
+
+| Date | Change | What to edit |
+|------|--------|--------------|
+| **Dec 21, 2026** | UPS 2027 GRI +5.9%; Additional Handling min billable weight 40→50 lb | `carriers/ups.py`: bump `GRI_MULTIPLIER` to `1.121` |
+| **Jan 4, 2027** | FedEx 2027 GRI +5.9% | `carriers/fedex.py`: bump `GRI_MULTIPLIER` to `1.121` |
+| **Jan 17, 2027** | USPS temporary +8% expires | `carriers/usps.py`: set `TEMP_SURCHARGE = 1.00` |
+
+Fuel surcharges (UPS/FedEx weekly, DHL monthly) drift continuously and
+should be refreshed periodically — they're the single biggest driver of
+quote accuracy. Check:
+- UPS: [ups.com/us/en/support/shipping-support/shipping-costs-rates/fuel-surcharges.page](https://www.ups.com/us/en/support/shipping-support/shipping-costs-rates/fuel-surcharges.page)
+- FedEx: [fedex.com/en-us/shipping/fuel-surcharge.html](https://www.fedex.com/en-us/shipping/fuel-surcharge.html)
+- DHL: [dhl.com/us-en/home/ecommerce/business-help-center/surcharge-policies.html](https://www.dhl.com/us-en/home/ecommerce/business-help-center/surcharge-policies.html)
+
+To refresh, edit the `GRI_MULTIPLIER` and fuel-surcharge constants at the
+top of each carrier module in `carriers/`. The underlying weight/zone
+tables can be left in place — the multiplier scales them.

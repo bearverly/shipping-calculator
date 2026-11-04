@@ -10,8 +10,12 @@ periodically (or wired to the live UPS Fuel Surcharge page).
 
 Sources:
 - UPS 2026 GRI announcement (5.9% avg, effective Dec 22, 2025)
-- UPS Fuel Surcharge page, week of Jul 13, 2026
+- UPS Fuel Surcharge page, week of Nov 2, 2026
 - Shipware/Sifted 2026 GRI analysis (surcharge line items)
+
+Upcoming: UPS 2027 GRI is +5.9% effective Dec 21, 2026, plus the
+Additional Handling minimum billable weight rises from 40 to 50 lbs.
+When those take effect, bump GRI_MULTIPLIER to ~1.121 (1.059 x 1.059).
 """
 import math
 from .base import BaseCarrier, ShipmentDetails, RateQuote, lookup_rate_table
@@ -28,9 +32,10 @@ class UPSCarrier(BaseCarrier):
     GRI_MULTIPLIER = 1.059
 
     # Fuel surcharge: EIA diesel/jet-fuel indexed, adjusted weekly. Values
-    # below are for week of Jul 13, 2026. See ups.com/fuelsurcharge.
-    FUEL_SURCHARGE_GROUND = 0.24
-    FUEL_SURCHARGE_AIR = 0.2375
+    # below are for week of Nov 2, 2026 (EIA diesel $6.352).
+    # See ups.com/fuelsurcharge for the current week.
+    FUEL_SURCHARGE_GROUND = 0.3025
+    FUEL_SURCHARGE_AIR = 0.3425
 
     # 2026 accessorial surcharges
     RESIDENTIAL_SURCHARGE_GROUND = 6.08

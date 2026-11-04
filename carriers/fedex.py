@@ -10,7 +10,10 @@ change weekly; values below reflect the week of Jul 13, 2026.
 Sources:
 - FedEx 2026 GRI announcement (5.9% avg, effective Jan 5, 2026)
 - Supply Chain Dive: 2026 FedEx surcharge schedule
-- FedEx Weekly Fuel Surcharge page, week of Jul 13, 2026
+- FedEx Weekly Fuel Surcharge page, week of Nov 2, 2026
+
+Upcoming: FedEx 2027 GRI is +5.9% effective Jan 4, 2027 (announced
+Sep 19, 2026). Bump GRI_MULTIPLIER to ~1.121 (1.059 x 1.059) then.
 
 TODO (structural, not covered by scaling):
 - Effective Jan 12, 2026, FedEx assesses Additional Handling and
@@ -32,9 +35,10 @@ class FedExCarrier(BaseCarrier):
     GRI_MULTIPLIER = 1.059
 
     # Fuel surcharge: DOE diesel/USGC jet-fuel indexed, adjusted weekly.
-    # Values below are for week of Jul 13, 2026.
-    FUEL_SURCHARGE_GROUND = 0.245
-    FUEL_SURCHARGE_EXPRESS = 0.24
+    # Values below are for week of Nov 2, 2026 (DOE diesel $6.352).
+    # See fedex.com/en-us/shipping/fuel-surcharge.html for current week.
+    FUEL_SURCHARGE_GROUND = 0.2925
+    FUEL_SURCHARGE_EXPRESS = 0.3325
 
     # 2026 accessorial surcharges (effective Jan 5, 2026)
     RESIDENTIAL_SURCHARGE_GROUND = 6.45     # FedEx Home Delivery / Ground

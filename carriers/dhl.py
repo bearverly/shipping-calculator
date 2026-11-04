@@ -32,11 +32,12 @@ class DHLCarrier(BaseCarrier):
     # Cumulative multiplier from base tables (2025) through Jan 1, 2026 (+5.9%).
     GRI_MULTIPLIER = 1.059
 
-    # Per-pound domestic fuel surcharge (effective May 30, 2026).
-    # Tier depends on national on-highway diesel price. Value below is a
-    # reasonable current default at ~$4.50-4.80/gal diesel. Bump when
-    # diesel index moves substantially.
-    FUEL_PER_LB = 0.28
+    # Per-pound domestic fuel surcharge (restructured May 30, 2026).
+    # DHL eCommerce updates this monthly on the 1st, based on the
+    # two-month-lagged national on-highway diesel price.
+    # Value below is for Nov 1-30, 2026.
+    # See dhl.com/us-en/home/ecommerce/business-help-center/surcharge-policies
+    FUEL_PER_LB = 0.32
 
     # DHL eCommerce Parcel Ground 2025 rates (zones 1-8, 1-70 lbs)
     PARCEL_GROUND = {

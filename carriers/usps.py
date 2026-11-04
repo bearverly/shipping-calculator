@@ -2,21 +2,29 @@
 USPS rate estimator.
 
 Base tables in this module were built from USPS Price List (Notice 123),
-effective Jan 19, 2025. Since then, USPS has taken two price changes:
-  - Jan 18, 2026: Ground Advantage retail +5.9%, Priority Mail +6.6%
-  - Jul 12, 2026: additional retail increase (~+7-8% on Ground Advantage)
+effective Jan 19, 2025. Since then there have been three relevant changes:
+  - Jan 18, 2026: regular GRI -- Ground Advantage retail +5.9%,
+    Priority Mail +6.6%, Priority Mail Express +5.1%
+  - Apr 26, 2026: temporary +8% increase on Priority Mail Express,
+    Priority Mail, USPS Ground Advantage, and Parcel Select.
+    Scheduled to expire Jan 17, 2027.
+  - Oct 4, 2026: holiday flat-add-ons on Ground Advantage commercial
+    ($0.40 - $7.70 per label by weight/zone). Not modeled here.
+    Also expires Jan 17, 2027.
 
-Rather than rewriting the tables, we apply a cumulative GRI multiplier
-in get_rates(). Bump GRI_MULTIPLIER when USPS files a new Notice 123.
+Rather than rewriting the tables, we apply multipliers in get_rates().
+The permanent portion is GRI_MULTIPLIER; the time-limited portion is
+TEMP_SURCHARGE, which should be set to 1.00 after Jan 17, 2027.
 
 Sources:
-- USPS Notice 123, effective Jul 12, 2026 (current)
+- USPS Notice 123, effective Oct 4, 2026 (current)
 - Federal Register 2025-20442 (Jan 18, 2026 price change)
-- Rates are retail/online prices (usps.com pricing)
+- Governors' Decisions 26-1 and 26-7 (temporary/holiday increases)
 
 TODO (structural, not covered by scaling):
 - USPS now uses zones 1-9 (Zone 9 added for longest-distance shipments).
   This module still maps everything into 1-8.
+- Holiday flat-add-ons (Oct 4, 2026 - Jan 17, 2027) are not applied.
 """
 import math
 from .base import BaseCarrier, ShipmentDetails, RateQuote, lookup_rate_table
@@ -29,9 +37,15 @@ class USPSCarrier(BaseCarrier):
     MAX_LENGTH_PLUS_GIRTH = 130
     MAX_LENGTH = 108
 
-    # Cumulative multiplier from base tables (Jan 2025) to Jul 12, 2026 rates.
-    # Blended across Ground Advantage/Priority: (1 + 0.059) * (1 + 0.075) ≈ 1.139.
-    GRI_MULTIPLIER = 1.14
+    # Permanent GRI from base tables (Jan 2025) through Jan 18, 2026 regular
+    # price change. Blended across Ground Advantage/Priority ~= 1.059.
+    GRI_MULTIPLIER = 1.059
+
+    # Time-limited +8% increase in effect Apr 26, 2026 through Jan 17, 2027,
+    # applied to Priority Mail Express, Priority Mail, USPS Ground Advantage,
+    # and Parcel Select (including flat rate boxes).
+    # SET TO 1.00 AFTER Jan 17, 2027.
+    TEMP_SURCHARGE = 1.08
 
     # USPS Ground Advantage 2025 retail rates by zone, per pound (1-70 lbs)
     # Source: USPS Notice 123 - Price List, effective Jan 19, 2025
@@ -251,10 +265,12 @@ class USPSCarrier(BaseCarrier):
             return rates
 
         w = s.billable_weight
+        # Combined multiplier: permanent GRI x time-limited temp surcharge.
+        mult = self.GRI_MULTIPLIER * self.TEMP_SURCHARGE
 
         rate = lookup_rate_table(self.GROUND_ADVANTAGE, zone, w)
         if rate is not None:
-            rate = round(rate * self.GRI_MULTIPLIER, 2)
+            rate = round(rate * mult, 2)
             lo, hi = self.GROUND_TRANSIT[zone]
             rates.append(RateQuote(
                 "USPS", "Ground Advantage", rate,
@@ -263,7 +279,7 @@ class USPSCarrier(BaseCarrier):
 
         rate = lookup_rate_table(self.PRIORITY_MAIL, zone, w)
         if rate is not None:
-            rate = round(rate * self.GRI_MULTIPLIER, 2)
+            rate = round(rate * mult, 2)
             lo, hi = self.PRIORITY_TRANSIT[zone]
             rates.append(RateQuote(
                 "USPS", "Priority Mail", rate,
@@ -272,22 +288,26 @@ class USPSCarrier(BaseCarrier):
 
         rate = lookup_rate_table(self.PRIORITY_EXPRESS, zone, w)
         if rate is not None:
-            rate = round(rate * self.GRI_MULTIPLIER, 2)
+            rate = round(rate * mult, 2)
             rates.append(RateQuote(
                 "USPS", "Priority Mail Express", rate,
                 "1-2 days", base_rate=rate,
             ))
 
-        # Flat Rate options
+        # Flat Rate options. Prices stored at Jan 2026 regular levels; the
+        # temporary +8% also applies to these through Jan 17, 2027.
         if s.weight_lbs <= 70:
             if self._fits_box(s, self.SMALL_BOX):
+                p = round(self.FLAT_RATE_SMALL * self.TEMP_SURCHARGE, 2)
                 rates.append(RateQuote("USPS", "Priority Mail Flat Rate Small Box",
-                    self.FLAT_RATE_SMALL, "1-3 days", base_rate=self.FLAT_RATE_SMALL))
+                    p, "1-3 days", base_rate=p))
             if self._fits_box(s, self.MEDIUM_BOX_1) or self._fits_box(s, self.MEDIUM_BOX_2):
+                p = round(self.FLAT_RATE_MEDIUM_1 * self.TEMP_SURCHARGE, 2)
                 rates.append(RateQuote("USPS", "Priority Mail Flat Rate Medium Box",
-                    self.FLAT_RATE_MEDIUM_1, "1-3 days", base_rate=self.FLAT_RATE_MEDIUM_1))
+                    p, "1-3 days", base_rate=p))
             if self._fits_box(s, self.LARGE_BOX) or self._fits_box(s, self.LARGE_BOARD_GAME_BOX):
+                p = round(self.FLAT_RATE_LARGE * self.TEMP_SURCHARGE, 2)
                 rates.append(RateQuote("USPS", "Priority Mail Flat Rate Large Box",
-                    self.FLAT_RATE_LARGE, "1-3 days", base_rate=self.FLAT_RATE_LARGE))
+                    p, "1-3 days", base_rate=p))
 
         return rates
