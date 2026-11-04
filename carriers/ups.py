@@ -1,13 +1,17 @@
 """
-UPS rate estimator using 2025 published daily/retail rate tables.
+UPS rate estimator.
+
+Base tables in this module reflect the UPS 2025 Rate Guide (effective
+Dec 27, 2024). UPS filed a 5.9% General Rate Increase effective
+Dec 22, 2025, which we apply via GRI_MULTIPLIER rather than rewriting
+the tables. Fuel surcharges are index-based and change weekly; the
+values below reflect the week of Jul 13, 2026 and should be revisited
+periodically (or wired to the live UPS Fuel Surcharge page).
 
 Sources:
-- UPS 2025 Rate Guide (effective Dec 27, 2024)
-- Fuel surcharge: ~8.0% ground, ~12.5% air (as of early 2025, updated weekly)
-- Residential surcharge: $5.70 (ground), $6.10 (air)
-- Additional handling: $15.75 (weight > 50 lbs or longest side > 48in)
-- Large package surcharge: $97.50 (length + girth > 130in)
-- Over maximum limits: $325 (length + girth > 165in => rejected)
+- UPS 2026 GRI announcement (5.9% avg, effective Dec 22, 2025)
+- UPS Fuel Surcharge page, week of Jul 13, 2026
+- Shipware/Sifted 2026 GRI analysis (surcharge line items)
 """
 import math
 from .base import BaseCarrier, ShipmentDetails, RateQuote, lookup_rate_table
@@ -20,15 +24,21 @@ class UPSCarrier(BaseCarrier):
     MAX_LENGTH = 108
     MAX_LENGTH_PLUS_GIRTH = 165
 
-    FUEL_SURCHARGE_GROUND = 0.08
-    FUEL_SURCHARGE_AIR = 0.125
+    # Cumulative multiplier from base tables (Dec 2024) through Dec 22, 2025 GRI (+5.9%).
+    GRI_MULTIPLIER = 1.059
 
-    RESIDENTIAL_SURCHARGE_GROUND = 5.70
-    RESIDENTIAL_SURCHARGE_AIR = 6.10
+    # Fuel surcharge: EIA diesel/jet-fuel indexed, adjusted weekly. Values
+    # below are for week of Jul 13, 2026. See ups.com/fuelsurcharge.
+    FUEL_SURCHARGE_GROUND = 0.24
+    FUEL_SURCHARGE_AIR = 0.2375
 
-    ADDITIONAL_HANDLING_WEIGHT = 15.75    # > 50 lbs actual
-    ADDITIONAL_HANDLING_DIM = 15.75       # longest side > 48"
-    LARGE_PACKAGE_SURCHARGE = 97.50       # length + girth > 130"
+    # 2026 accessorial surcharges
+    RESIDENTIAL_SURCHARGE_GROUND = 6.08
+    RESIDENTIAL_SURCHARGE_AIR = 6.52
+
+    ADDITIONAL_HANDLING_WEIGHT = 16.84    # > 50 lbs actual
+    ADDITIONAL_HANDLING_DIM = 16.84       # longest side > 48"
+    LARGE_PACKAGE_SURCHARGE = 105.69      # length + girth > 130"
 
     # UPS Ground 2025 Daily Rates (per lb, zones 2-8, 1-150 lbs)
     # Zone 1 = same as zone 2 for UPS
@@ -356,6 +366,7 @@ class UPSCarrier(BaseCarrier):
             if base is None:
                 continue
 
+            base = round(base * self.GRI_MULTIPLIER, 2)
             fuel = round(base * fuel_pct, 2)
             total_surcharges = addl_handling + large_pkg + res_surchg
             total = round(base + fuel + total_surcharges, 2)

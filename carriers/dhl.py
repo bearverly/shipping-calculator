@@ -1,11 +1,22 @@
 """
-DHL eCommerce rate estimator using 2025 published rate tables.
+DHL eCommerce rate estimator.
+
+Base tables in this module reflect the DHL eCommerce Americas 2025 Rate
+Card. DHL raised base rates ~5.9% effective Jan 1, 2026, applied here
+via GRI_MULTIPLIER. DHL also restructured its domestic fuel surcharge
+on May 30, 2026 from a base-rate percentage to a per-pound tiered
+model; the value below reflects that new structure.
 
 Sources:
-- DHL eCommerce Americas 2025 Rate Card
-- DHL domestic services: Parcel Ground, Parcel Expedited, Express Domestic
-- Fuel surcharge: ~7.75% (updated quarterly for eCommerce)
-- DHL eCommerce max weight: 70 lbs, max length: 60"
+- DHL eCommerce 2026 rate announcement (Jan 1, 2026)
+- DHL Domestic Fuel Surcharge Table, effective May 30, 2026
+- DHL eCommerce Surcharge Policies page
+
+TODO (structural, not covered by scaling):
+- Effective Aug 1, 2026, DHL eCommerce applies dimensional weight
+  (divisor 139) to all domestic ground parcels under 70 lbs.
+  The rest of the app already uses billable_weight (max of actual
+  and DIM/139), so this module already respects DIM.
 """
 import math
 from .base import BaseCarrier, ShipmentDetails, RateQuote, lookup_rate_table
@@ -18,7 +29,14 @@ class DHLCarrier(BaseCarrier):
     MAX_LENGTH = 60
     MAX_LENGTH_PLUS_GIRTH = 130
 
-    FUEL_SURCHARGE = 0.0775
+    # Cumulative multiplier from base tables (2025) through Jan 1, 2026 (+5.9%).
+    GRI_MULTIPLIER = 1.059
+
+    # Per-pound domestic fuel surcharge (effective May 30, 2026).
+    # Tier depends on national on-highway diesel price. Value below is a
+    # reasonable current default at ~$4.50-4.80/gal diesel. Bump when
+    # diesel index moves substantially.
+    FUEL_PER_LB = 0.28
 
     # DHL eCommerce Parcel Ground 2025 rates (zones 1-8, 1-70 lbs)
     PARCEL_GROUND = {
@@ -102,11 +120,12 @@ class DHLCarrier(BaseCarrier):
             return rates
 
         w = s.billable_weight
+        # Fuel is per billable pound, minimum 1 lb.
+        fuel = round(max(1.0, w) * self.FUEL_PER_LB, 2)
 
-        # Parcel Ground
         base = lookup_rate_table(self.PARCEL_GROUND, zone, w)
         if base is not None:
-            fuel = round(base * self.FUEL_SURCHARGE, 2)
+            base = round(base * self.GRI_MULTIPLIER, 2)
             total = round(base + fuel, 2)
             glo, ghi = self.GROUND_TRANSIT.get(zone, (5, 8))
             rates.append(RateQuote(
@@ -115,10 +134,7 @@ class DHLCarrier(BaseCarrier):
                 base_rate=base, fuel_surcharge=fuel,
             ))
 
-        # Parcel Expedited
-        if base is not None:
             exp_base = round(base * self.EXPEDITED_MULTIPLIER, 2)
-            fuel = round(exp_base * self.FUEL_SURCHARGE, 2)
             total = round(exp_base + fuel, 2)
             elo, ehi = self.EXPEDITED_TRANSIT.get(zone, (3, 5))
             rates.append(RateQuote(
@@ -127,11 +143,8 @@ class DHLCarrier(BaseCarrier):
                 base_rate=exp_base, fuel_surcharge=fuel,
             ))
 
-        # Express Domestic
-        if base is not None:
             mult = self.EXPRESS_MULTIPLIER_LIGHT if w <= 10 else self.EXPRESS_MULTIPLIER_HEAVY
             expr_base = round(base * mult, 2)
-            fuel = round(expr_base * self.FUEL_SURCHARGE, 2)
             total = round(expr_base + fuel, 2)
             rates.append(RateQuote(
                 carrier="DHL", service="DHL Express Domestic",

@@ -89,3 +89,18 @@ Each carrier module in `carriers/` can be extended to call real carrier APIs. Ov
 - Actual rates may differ due to negotiated discounts, fuel surcharges, and rate updates
 - Zone estimation uses a simplified ZIP-prefix distance model
 - For production use, integrate with official carrier APIs for real-time quotes
+
+## Rate Data Currency
+
+Rate data is calibrated to reflect the following published effective dates:
+
+| Carrier | Base tables | GRI applied via multiplier | Fuel surcharge as of |
+|---------|-------------|----------------------------|----------------------|
+| USPS    | Jan 19, 2025 | Jan 18, 2026 + Jul 12, 2026 (blended ×1.14) | N/A |
+| UPS     | Dec 27, 2024 | Dec 22, 2025 GRI (×1.059) | Week of Jul 13, 2026 (24.00% ground / 23.75% air) |
+| FedEx   | Jan 6, 2025 | Jan 5, 2026 GRI (×1.059) | Week of Jul 13, 2026 (24.50% ground / 24% express) |
+| DHL     | 2025 rate card | Jan 1, 2026 (×1.059) | May 30, 2026 restructure ($0.28/lb) |
+
+To update rates in the future, edit the `GRI_MULTIPLIER` and fuel-surcharge
+constants at the top of each carrier module in `carriers/`. The underlying
+weight/zone tables can be left in place — the multiplier scales them.

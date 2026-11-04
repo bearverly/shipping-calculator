@@ -1,9 +1,22 @@
 """
-USPS rate estimator using 2025 published retail rate tables.
+USPS rate estimator.
+
+Base tables in this module were built from USPS Price List (Notice 123),
+effective Jan 19, 2025. Since then, USPS has taken two price changes:
+  - Jan 18, 2026: Ground Advantage retail +5.9%, Priority Mail +6.6%
+  - Jul 12, 2026: additional retail increase (~+7-8% on Ground Advantage)
+
+Rather than rewriting the tables, we apply a cumulative GRI multiplier
+in get_rates(). Bump GRI_MULTIPLIER when USPS files a new Notice 123.
 
 Sources:
-- USPS Price List (Notice 123), effective Jan 19, 2025
+- USPS Notice 123, effective Jul 12, 2026 (current)
+- Federal Register 2025-20442 (Jan 18, 2026 price change)
 - Rates are retail/online prices (usps.com pricing)
+
+TODO (structural, not covered by scaling):
+- USPS now uses zones 1-9 (Zone 9 added for longest-distance shipments).
+  This module still maps everything into 1-8.
 """
 import math
 from .base import BaseCarrier, ShipmentDetails, RateQuote, lookup_rate_table
@@ -15,6 +28,10 @@ class USPSCarrier(BaseCarrier):
     MAX_WEIGHT = 70
     MAX_LENGTH_PLUS_GIRTH = 130
     MAX_LENGTH = 108
+
+    # Cumulative multiplier from base tables (Jan 2025) to Jul 12, 2026 rates.
+    # Blended across Ground Advantage/Priority: (1 + 0.059) * (1 + 0.075) ≈ 1.139.
+    GRI_MULTIPLIER = 1.14
 
     # USPS Ground Advantage 2025 retail rates by zone, per pound (1-70 lbs)
     # Source: USPS Notice 123 - Price List, effective Jan 19, 2025
@@ -197,14 +214,15 @@ class USPSCarrier(BaseCarrier):
             191.73,193.93,196.13,198.33,200.53,202.73,204.93,207.13,209.33,211.53],
     }
 
-    # Flat Rate box prices (2025)
-    FLAT_RATE_SMALL = 10.40
-    FLAT_RATE_MEDIUM_1 = 17.10   # top-loading
-    FLAT_RATE_MEDIUM_2 = 17.10   # side-loading
-    FLAT_RATE_LARGE = 22.45
-    FLAT_RATE_ENVELOPE = 8.70
-    FLAT_RATE_LEGAL_ENVELOPE = 9.05
-    FLAT_RATE_PADDED_ENVELOPE = 9.85
+    # Priority Mail Flat Rate box prices (effective Jul 12, 2026)
+    # Source: USPS Notice 123, Jan 18, 2026 price change + Jul 2026 update
+    FLAT_RATE_SMALL = 12.65
+    FLAT_RATE_MEDIUM_1 = 22.00   # top-loading
+    FLAT_RATE_MEDIUM_2 = 22.00   # side-loading
+    FLAT_RATE_LARGE = 30.55
+    FLAT_RATE_ENVELOPE = 11.15
+    FLAT_RATE_LEGAL_ENVELOPE = 11.75
+    FLAT_RATE_PADDED_ENVELOPE = 12.30
 
     # Flat Rate box dimensions (inner dimensions, inches)
     SMALL_BOX = (8.625, 5.375, 1.625)
@@ -234,29 +252,29 @@ class USPSCarrier(BaseCarrier):
 
         w = s.billable_weight
 
-        # Ground Advantage
         rate = lookup_rate_table(self.GROUND_ADVANTAGE, zone, w)
         if rate is not None:
+            rate = round(rate * self.GRI_MULTIPLIER, 2)
             lo, hi = self.GROUND_TRANSIT[zone]
             rates.append(RateQuote(
-                "USPS", "Ground Advantage", round(rate, 2),
+                "USPS", "Ground Advantage", rate,
                 self.transit_range(lo, hi), base_rate=rate,
             ))
 
-        # Priority Mail
         rate = lookup_rate_table(self.PRIORITY_MAIL, zone, w)
         if rate is not None:
+            rate = round(rate * self.GRI_MULTIPLIER, 2)
             lo, hi = self.PRIORITY_TRANSIT[zone]
             rates.append(RateQuote(
-                "USPS", "Priority Mail", round(rate, 2),
+                "USPS", "Priority Mail", rate,
                 self.transit_range(lo, hi), base_rate=rate,
             ))
 
-        # Priority Mail Express
         rate = lookup_rate_table(self.PRIORITY_EXPRESS, zone, w)
         if rate is not None:
+            rate = round(rate * self.GRI_MULTIPLIER, 2)
             rates.append(RateQuote(
-                "USPS", "Priority Mail Express", round(rate, 2),
+                "USPS", "Priority Mail Express", rate,
                 "1-2 days", base_rate=rate,
             ))
 

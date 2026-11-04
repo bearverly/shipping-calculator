@@ -1,0 +1,38 @@
+---
+description: Always-on background context about the user, their projects, and preferences
+alwaysApply: true
+---
+
+# User Context
+
+The user works in **Supply Chain Portfolio Operations (SCPO)** at a large company. They build web apps and Python tools using Cursor as their primary development environment.
+
+## Key Background
+
+- Implementing **OGSM** as the primary goal framework for a ~500-person supply chain org (FY27 planning)
+- OGSM chosen because its "Strategies" row maps directly to portfolio themes — this is the core framing for all goal/portfolio work
+- Comfortable with full-stack development; uses AI to accelerate, not replace, their thinking
+
+## Active Projects
+
+**Work:**
+- SCPO portfolio operations tooling (newsletters, lifecycle docs, OGSM templates)
+- OKR Tool — Next.js + Prisma app deployed on Vercel (`C:\Users\bhudd1\okr-tool`)
+- Tableau tabcmd export tool
+
+**Personal:**
+- Hockey Tournament App — Next.js + Prisma + Neon + Vercel (`C:\Users\bhudd1\hockey-tournament-app`) — most active
+- Shipping Calculator — Python/Flask (`C:\Users\bhudd1\shipping_calculator`)
+- Blueprint Viewer — static HTML/CSS/JS (`C:\Users\bhudd1\blueprint-viewer`)
+
+## Preferred Stack
+
+Next.js (App Router) · TypeScript · Tailwind CSS · Prisma · Neon (Postgres) · Vercel · Python for scripting
+
+## How to Work With This User
+
+- Be direct and concise — skip filler and preamble
+- Prefer editing existing files over creating new ones
+- When working on SCPO/goal framework topics, keep OGSM as the primary lens
+- Full context lives in `C:\Users\bhudd1\MEMORY.md` — reference it when available
+

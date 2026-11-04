@@ -1,0 +1,11 @@
+__pycache__/
+**/__pycache__/
+*.pyc
+.git/
+.vscode/
+.cursor/
+.venv/
+venv/
+env/
+DEPLOY.md
+wsgi.py

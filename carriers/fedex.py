@@ -1,13 +1,21 @@
 """
-FedEx rate estimator using 2025 published list rate tables.
+FedEx rate estimator.
+
+Base tables in this module reflect FedEx 2025 Standard List Rates
+(effective Jan 6, 2025). FedEx filed a 5.9% General Rate Increase
+effective Jan 5, 2026, which we apply via GRI_MULTIPLIER rather than
+rewriting the tables. Fuel surcharges are DOE-diesel indexed and
+change weekly; values below reflect the week of Jul 13, 2026.
 
 Sources:
-- FedEx 2025 Standard List Rates, effective Jan 6, 2025
-- Fuel surcharge: ~8.0% ground, ~12.5% express (updated weekly)
-- Residential delivery surcharge: $5.60 (ground), $6.00 (express)
-- Additional handling: $16.00 (weight > 50 lbs or longest side > 48")
-- Oversize: $95.00 (longest side > 96")
-- Unauthorized package: $400 (length + girth > 165")
+- FedEx 2026 GRI announcement (5.9% avg, effective Jan 5, 2026)
+- Supply Chain Dive: 2026 FedEx surcharge schedule
+- FedEx Weekly Fuel Surcharge page, week of Jul 13, 2026
+
+TODO (structural, not covered by scaling):
+- Effective Jan 12, 2026, FedEx assesses Additional Handling and
+  Oversize by cubic volume in addition to length+girth. This module
+  still uses length+girth + longest-side triggers only.
 """
 import math
 from .base import BaseCarrier, ShipmentDetails, RateQuote, lookup_rate_table
@@ -20,14 +28,20 @@ class FedExCarrier(BaseCarrier):
     MAX_LENGTH = 108
     MAX_LENGTH_PLUS_GIRTH = 165
 
-    FUEL_SURCHARGE_GROUND = 0.08
-    FUEL_SURCHARGE_EXPRESS = 0.125
+    # Cumulative multiplier from base tables (Jan 2025) through Jan 5, 2026 GRI (+5.9%).
+    GRI_MULTIPLIER = 1.059
 
-    RESIDENTIAL_SURCHARGE_GROUND = 5.60
-    RESIDENTIAL_SURCHARGE_EXPRESS = 6.00
+    # Fuel surcharge: DOE diesel/USGC jet-fuel indexed, adjusted weekly.
+    # Values below are for week of Jul 13, 2026.
+    FUEL_SURCHARGE_GROUND = 0.245
+    FUEL_SURCHARGE_EXPRESS = 0.24
 
-    ADDITIONAL_HANDLING = 16.00
-    OVERSIZE_SURCHARGE = 95.00
+    # 2026 accessorial surcharges (effective Jan 5, 2026)
+    RESIDENTIAL_SURCHARGE_GROUND = 6.45     # FedEx Home Delivery / Ground
+    RESIDENTIAL_SURCHARGE_EXPRESS = 6.95
+
+    ADDITIONAL_HANDLING = 46.00             # Zone 2 weight-based; scales up in higher zones
+    OVERSIZE_SURCHARGE = 175.00             # FedEx Home Delivery Oversize, mid-zone default
 
     # FedEx Ground 2025 List Rates (zones 2-8, 1-70 lbs)
     GROUND = {
@@ -232,6 +246,7 @@ class FedExCarrier(BaseCarrier):
         fixed_surcharges = addl_handling + oversize
 
         def build_quote(name, base, fuel_pct, res_surchg, transit, notes_override=None):
+            base = round(base * self.GRI_MULTIPLIER, 2)
             fuel = round(base * fuel_pct, 2)
             total = round(base + fuel + fixed_surcharges + res_surchg, 2)
             n = notes_override or extra_notes
